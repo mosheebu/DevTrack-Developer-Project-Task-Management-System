@@ -1,0 +1,7 @@
+DEVTRACK MERN PROJECT
+
+1) Install Node.js 18+ and start MongoDB.
+2) Follow README.md setup instructions.
+3) Start server in one terminal and client in another.
+4) Use Code0 in VS Code for 3-5 real development activities and document what you verified.
+5) Test flows and add real screenshots before publishing to GitHub.

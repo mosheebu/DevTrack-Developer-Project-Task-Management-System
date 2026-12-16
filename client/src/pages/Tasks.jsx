@@ -1,0 +1,17 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Plus, Search, Pencil, Trash2, X } from 'lucide-react';
+import api from '../api';
+import TaskForm from '../components/TaskForm';
+import { Status } from './Dashboard';
+export default function Tasks(){
+ const [tasks,setTasks]=useState([]),[projects,setProjects]=useState([]),[search,setSearch]=useState(''),[filter,setFilter]=useState('All'),[modal,setModal]=useState(false),[editing,setEditing]=useState(null),[error,setError]=useState('');
+ const load=()=>Promise.all([api.get('/tasks'),api.get('/projects')]).then(([t,p])=>{setTasks(t.data);setProjects(p.data);}).catch(()=>setError('Unable to load tasks. Check the backend connection.'));
+ useEffect(()=>{load();},[]);
+ const visible=useMemo(()=>tasks.filter(t=>(filter==='All'||t.status===filter)&&t.title.toLowerCase().includes(search.toLowerCase())),[tasks,filter,search]);
+ const save=async data=>{if(editing) await api.put(`/tasks/${editing._id}`,data);else await api.post('/tasks',data);setModal(false);setEditing(null);await load();};
+ const remove=async id=>{if(!window.confirm('Delete this task?'))return;try{await api.delete(`/tasks/${id}`);load();}catch(e){setError(e.response?.data?.message||'Could not delete task.');}};
+ return <><div className="page-heading"><div><p className="eyebrow">WORK MANAGEMENT</p><h1>Tasks</h1><p className="muted">Plan the work. Track the progress. Ship the result.</p></div><button className="btn primary" onClick={()=>{setEditing(null);setModal(true);}}><Plus size={17}/> Add task</button></div>
+ {error&&<p className="error notice">{error}</p>}<div className="toolbar"><div className="search-box"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search tasks..."/></div><select value={filter} onChange={e=>setFilter(e.target.value)}><option>All</option><option>Pending</option><option>In Progress</option><option>Completed</option></select></div>
+ <section className="panel task-panel"><div className="panel-head"><h2>All tasks <span className="count">{visible.length}</span></h2></div>{visible.length===0?<div className="empty-state">No matching tasks. Try another search or add a task.</div>:<div className="table-wrap"><table><thead><tr><th>TASK</th><th>PROJECT</th><th>STATUS</th><th>DUE DATE</th><th>ACTIONS</th></tr></thead><tbody>{visible.map(t=><tr key={t._id}><td><b>{t.title}</b><small className="cell-sub">{t.description}</small></td><td>{t.project?.name||'—'}</td><td><select className="status-select" value={t.status} onChange={async e=>{try{await api.put(`/tasks/${t._id}`,{status:e.target.value});load();}catch(err){setError('Could not update status.');}}}><option>Pending</option><option>In Progress</option><option>Completed</option></select></td><td>{t.dueDate?new Date(t.dueDate).toLocaleDateString():'—'}</td><td><div className="actions"><button className="icon-btn" title="Edit" onClick={()=>{setEditing(t);setModal(true);}}><Pencil size={16}/></button><button className="icon-btn danger-icon" title="Delete" onClick={()=>remove(t._id)}><Trash2 size={16}/></button></div></td></tr>)}</tbody></table></div>}</section>
+ {modal&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setModal(false);}}><div className="modal"><div className="modal-head"><h2>{editing?'Edit task':'Create a task'}</h2><button className="icon-btn" onClick={()=>setModal(false)}><X/></button></div><TaskForm initial={editing} projects={projects} onSave={save} onCancel={()=>setModal(false)}/></div></div>}</>;
+}
